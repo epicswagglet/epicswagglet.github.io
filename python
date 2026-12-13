@@ -1,0 +1,261 @@
+SITE_DATA = {true
+    "title": "The Quiet Architecture — On the Depth of Poetry",
+    "subtitle": "Where silence carries weight, and small words hold vast rooms.",
+    "essay": (
+        "Poetry is the art of compression. Unlike prose, which moves across a page "
+        "like a traveller covering distance, a poem stays in one place and digs downward. "
+        "Every line break is a breath; every white space on the margin is an invitation "
+        "for the reader to supply what cannot be spoken aloud."
+    ),
+    "poems": [
+        {
+            "title": "Cartography of Dusk",
+            "theme": "Time & Memory",
+            "year": "2026",
+            "lines": """The light does not vanish; it folds itself
+into the seams of brick and river-stone.
+What we call evening is only the day
+learning to speak in a lower register.
+
+Hold a shell to your ear and you hear
+not the ocean, but your own pulse
+answering an older tide.""",
+            "note": "Written on the rhythm of breath—notice how the enjambment in the first stanza delays the arrival of 'folds itself' until the eye drops down.",
+        },
+        {
+            "title": "What the Root Knows",
+            "theme": "Nature",
+            "year": "2025",
+            "lines": """Above ground, the oak argues with the wind,
+trading leaves for winter's sharp clarity.
+Below, in the dark cathedral of clay,
+nothing is lost—only translated
+into patience.""",
+            "note": "A study in contrast between visible turbulence and unseen stillness beneath the surface.",
+        },
+        {
+            "title": "Unsent Letter",
+            "theme": "Solitude",
+            "year": "2026",
+            "lines": """I kept the kettle warm past midnight,
+as if steam could coax a knock from the rain.
+Some conversations live longest
+in the chairs we leave empty.""",
+            "note": "Minimalist imagery where everyday domestic objects carry unspoken grief.",
+        },
+    ],
+}
+
+
+def format_stanzas(raw_text: str) -> str:
+    """Converts double newlines into stanzas and single newlines into line breaks."""
+    stanzas = raw_text.strip().split("\n\n")
+    formatted = []
+    for stanza in stanzas:
+        escaped_lines = [html.escape(line) for line in stanza.split("\n")]
+        formatted.append(f"<p class='stanza'>{'<br>'.join(escaped_lines)}</p>")
+    return "\n".join(formatted)
+
+
+def generate_html(data: dict) -> str:
+    themes = sorted({p["theme"] for p in data["poems"]})
+    filter_buttons = ['<button class="filter-btn active" data-theme="all">All Works</button>']
+    for theme in themes:
+        safe_theme = html.escape(theme)
+        filter_buttons.append(
+            f'<button class="filter-btn" data-theme="{safe_theme}">{safe_theme}</button>'
+        )
+
+    poem_articles = []
+    for poem in data["poems"]:
+        safe_theme = html.escape(poem["theme"])
+        article = f"""
+        <article class="poem-card" data-theme="{safe_theme}">
+            <div class="poem-meta">
+                <span class="theme-tag">{safe_theme}</span>
+                <span class="year">{html.escape(poem['year'])}</span>
+            </div>
+            <h2>{html.escape(poem['title'])}</h2>
+            <div class="verse">
+                {format_stanzas(poem['lines'])}
+            </div>
+            <details class="craft-note">
+                <summary>Behind the lines</summary>
+                <p>{html.escape(poem['note'])}</p>
+            </details>
+        </article>"""
+        poem_articles.append(article)
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{html.escape(data['title'])}</title>
+    <style>
+        :root {{
+            --bg: #faf8f5;
+            --surface: #f2efe9;
+            --text: #22201e;
+            --muted: #66615b;
+            --accent: #7c3f2c;
+            --border: #e0dad1;
+        }}
+        @media (prefers-color-scheme: dark) {{
+            :root {{
+                --bg: #141312;
+                --surface: #1d1b19;
+                --text: #e8e3dc;
+                --muted: #9c958c;
+                --accent: #d48c70;
+                --border: #2e2b27;
+            }}
+        }}
+        body {{
+            font-family: Georgia, "Times New Roman", serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.75;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 4rem 1.5rem;
+        }}
+        header {{
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 2.5rem;
+            margin-bottom: 2.5rem;
+        }}
+        h1 {{
+            font-size: 2.3rem;
+            font-weight: normal;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.4rem;
+        }}
+        .subtitle {{
+            font-style: italic;
+            color: var(--muted);
+            font-size: 1.15rem;
+            margin-top: 0;
+        }}
+        .essay {{
+            background: var(--surface);
+            padding: 1.5rem 1.75rem;
+            border-left: 3px solid var(--accent);
+            margin-top: 1.75rem;
+            font-size: 1.02rem;
+        }}
+        .filters {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 2.5rem;
+        }}
+        .filter-btn {{
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 0.85rem;
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }}
+        .filter-btn:hover, .filter-btn.active {{
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }}
+        .poem-card {{
+            margin-bottom: 3.5rem;
+            padding-bottom: 2.5rem;
+            border-bottom: 1px solid var(--border);
+        }}
+        .poem-card.hidden {{ display: none; }}
+        .poem-meta {{
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }}
+        .poem-card h2 {{
+            font-weight: normal;
+            font-size: 1.65rem;
+            margin: 0 0 1.25rem 0;
+        }}
+        .verse {{
+            font-size: 1.12rem;
+            padding-left: 0.5rem;
+        }}
+        .stanza {{
+            margin: 0 0 1.4rem 0;
+        }}
+        .craft-note {{
+            margin-top: 1.5rem;
+            font-size: 0.95rem;
+            color: var(--muted);
+        }}
+        .craft-note summary {{
+            cursor: pointer;
+            color: var(--accent);
+            font-style: italic;
+        }}
+        .craft-note p {{
+            margin-top: 0.6rem;
+            padding-left: 1rem;
+            border-left: 2px solid var(--border);
+        }}
+        footer {{
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.9rem;
+            font-style: italic;
+            margin-top: 3rem;
+        }}
+    </style>
+</head>
+<body>
+    <header>
+        <h1>{html.escape(data['title'])}</h1>
+        <p class="subtitle">{html.escape(data['subtitle'])}</p>
+        <div class="essay">{html.escape(data['essay'])}</div>
+    </header>
+
+    <nav class="filters" aria-label="Filter poems by theme">
+        {''.join(filter_buttons)}
+    </nav>
+
+    <main>
+        {''.join(poem_articles)}
+    </main>
+
+    <footer>
+        Generated with Python &middot; Built for quiet reading
+    </footer>
+
+    <script>
+        const buttons = document.querySelectorAll('.filter-btn');
+        const poems = document.querySelectorAll('.poem-card');
+
+        buttons.forEach(btn => {{
+            btn.addEventListener('click', () => {{
+                buttons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const selected = btn.dataset.theme;
+
+                poems.forEach(poem => {{
+                    if (selected === 'all' || poem.dataset.theme === selected) {{
+                        poem.classList.remove('hidden');
+                    }} else {{
+                        poem.classList.add('hidden');
+                    }}
+                }});
+            }});
+        }});
+    </script>
+</body>
+</html>"""
